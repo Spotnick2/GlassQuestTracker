@@ -4,9 +4,10 @@ What has to be measured on the live client before the skin is built (#2), and wh
 Record the build each result was measured on.
 
 TrackerProbe is a ForeverProbe module (`References\Docs\PROBES.md`, #13): `/fp gqt <command>`. Deploy
-with `pwsh Tools\deploy.ps1 -Probe`, which deploys the host (`..\ForeverProbe`) first, then
-`/reload`. Its lines go to the ForeverProbe console (`/fp`), never to chat, and are saved: after a
-`/reload` or logout they're in `WTF\Account\<account>\SavedVariables\TrackerProbe.lua`
+with `pwsh Tools\deploy.ps1 -Probe`, which hands it to ForeverProbe's own `deploy.ps1 -Module` (the
+host first, then the module, checked, linted and stamped with `## X-FP-Commit`), then `/reload`. Its lines
+go to the ForeverProbe console (`/fp`), never to chat, and are saved: after a `/reload` or logout
+they're in `WTF\Account\<account>\SavedVariables\TrackerProbe.lua`
 (`TrackerProbeDB.log`). Until #13 the probe was `/gqtprobe`, printing to chat; the results below
 were measured with it.
 

@@ -1,6 +1,6 @@
 # WowTestKit for these tests: the commit, and the client build to test against.
-# build: the kit has no data for the build this addon was measured on
-# (Compat.lua's MEASURED_ON_BUILD, 1.60.1.70374), so the newest it has, 70959.
-sha=3cba24fd68e35758c19671bcedfefa9ad228c60f
+# build: the kit's data the tests check names against. It moves at an Interface
+# bump, or when the addon needs a newer build's names.
+sha=d6b3190a6015b30bb140ab5692778726598fa993
 build=70959
 api=2

@@ -21,7 +21,9 @@ eq(SlashCmdList.GLASSQUESTTRACKER, GQT._test.slash, "/gqt registered")
 
 -- The commands answer.
 GQT._test.slash("version")
-check(table.concat(WoW.chat, "\n"):find("measured on 1.60.1.70374", 1, true), "/gqt version")
+local said = WoW.chat[#WoW.chat]
+local want = "version v0.1.0, client 1.60.1.70374"
+eq(said and said:sub(-#want), want, "/gqt version: the addon's version and the client build, nothing after")
 WoW.chat = {}
 GQT._test.slash("failures")
 check(table.concat(WoW.chat, "\n"):find("no failures recorded", 1, true), "/gqt failures")

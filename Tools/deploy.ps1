@@ -7,24 +7,35 @@
     The glass material is the embedded LibGlass-1.0. The packager fetches it
     into Libs\LibGlass-1.0 (.pkgmeta externals); for a dev copy this script
     hands that job to the LibGlass checkout's own deploy.ps1, which checks the
-    checkout, copies only the shipped files and prints its commit. The checkout
-    is $env:LIBGLASS, else ..\LibGlass. (GlassChat's deploy, trimmed.)
+    checkout, copies only the shipped files and prints its commit. (GlassChat's
+    deploy, trimmed.)
+
+    Which checkout (#24): LibGlass at its .pkgmeta pin, what the release ships.
+    The shared Use-LibAt.ps1 -Pin -KeepSet makes a clean cached copy at the pin
+    and prints its commit; with -PassThru it returns the path and sets nothing
+    in the session. $env:LIBGLASS already set wins, so Use-LibAt.ps1 -Lib
+    LibGlass -PR <n> -Deploy deploys that pull request. If the pin can't be
+    resolved, nothing is deployed. -SiblingLibs skips the pin, to try local
+    library work: $env:LIBGLASS, else ..\LibGlass, on whatever branch it is.
 
     Usage:
         pwsh Tools/deploy.ps1               # GlassQuestTracker
+        pwsh Tools/deploy.ps1 -SiblingLibs  # ...with ..\LibGlass as it is
         pwsh Tools/deploy.ps1 -Probe        # ...and TrackerProbe, with its host ForeverProbe
         pwsh Tools/deploy.ps1 -ProbeOnly    # just TrackerProbe and ForeverProbe
 
-    TrackerProbe is a ForeverProbe module (References\Docs\PROBES.md). Its host is
-    deployed first from $env:FOREVERPROBE, else ..\ForeverProbe, with the host's
-    own deploy; a refusal there leaves TrackerProbe untouched.
+    TrackerProbe is a ForeverProbe module (References\Docs\PROBES.md), deployed by
+    the ForeverProbe checkout's own deploy.ps1 -Module ($env:FOREVERPROBE, else
+    ..\ForeverProbe, #22): the host first, then the module, checked, linted and
+    stamped with ## X-FP-Commit. A refused module copies nothing, the host included.
         pwsh Tools/deploy.ps1 -AddOnsPath "D:\...\_forever_\Interface\AddOns"
 #>
 
 param(
     [string]$AddOnsPath = "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns",
     [switch]$Probe,
-    [switch]$ProbeOnly
+    [switch]$ProbeOnly,
+    [switch]$SiblingLibs
 )
 
 $ErrorActionPreference = "Stop"
@@ -36,10 +47,36 @@ if (-not (Test-Path $AddOnsPath)) { Write-Error "AddOns path not found: $AddOnsP
 $AddOnsPath = (Resolve-Path -LiteralPath $AddOnsPath).ProviderPath
 
 . (Join-Path $PSScriptRoot "LibGlassPin.ps1")
-$LibGlass = if ($env:LIBGLASS) { $env:LIBGLASS } else { Join-Path (Split-Path -Parent $RepoRoot) "LibGlass" }
 $ForeverProbe = if ($env:FOREVERPROBE) { $env:FOREVERPROBE } else { Join-Path (Split-Path -Parent $RepoRoot) "ForeverProbe" }
 
+# The LibGlass checkout to deploy: at its .pkgmeta pin (#24), or with
+# -SiblingLibs the sibling. A pin that doesn't resolve stops the deploy before
+# anything is copied, never a silent sibling (GlassPanel's, Codex on its #199).
+function Get-LibGlass {
+    if ($SiblingLibs) {
+        if ($env:LIBGLASS) { return $env:LIBGLASS }
+        return Join-Path (Split-Path -Parent $RepoRoot) "LibGlass"
+    }
+    $useLibAt = "C:\Projects\WoW\References\Tools\Use-LibAt.ps1"
+    Write-Host "LibGlass at its .pkgmeta pin (-SiblingLibs for the sibling checkout):" -ForegroundColor Cyan
+    $libs = $null
+    try {
+        $global:LASTEXITCODE = 0
+        $libs = & $useLibAt -Repo $RepoRoot -Pin -KeepSet -PassThru |
+            Where-Object { $_ -is [Collections.IDictionary] } | Select-Object -Last 1
+        if ($LASTEXITCODE -ne 0) { $libs = $null }
+    } catch {
+        Write-Host $_.Exception.Message -ForegroundColor Red
+    }
+    if (-not ($libs -and $libs["LIBGLASS"])) {
+        Write-Error "the LibGlass pin could not be resolved by $useLibAt; nothing was deployed (-SiblingLibs deploys the sibling checkout)"
+        exit 1
+    }
+    return $libs["LIBGLASS"]
+}
+
 function Deploy-Addon {
+    $LibGlass = Get-LibGlass
     $dest = Join-Path $AddOnsPath "GlassQuestTracker"
     if (-not (Test-Path -LiteralPath (Join-Path $LibGlass "Tools\deploy.ps1"))) {
         Write-Error "LibGlass checkout not found at $LibGlass (clone github.com/Spotnick2/LibGlass there, or set `$env:LIBGLASS)"
@@ -82,22 +119,18 @@ function Deploy-Addon {
 }
 
 function Deploy-Probe {
-    # The host first (ForeverProbe guide, section 6).
     $hostDeploy = Join-Path $ForeverProbe "Tools\deploy.ps1"
     if (-not (Test-Path -LiteralPath $hostDeploy)) {
         Write-Error "ForeverProbe checkout not found at $ForeverProbe (or set `$env:FOREVERPROBE)"; exit 1
     }
-    & pwsh -NoProfile -File $hostDeploy -AddOnsPath $AddOnsPath
-    if ($LASTEXITCODE -ne 0) { Write-Error "ForeverProbe deploy refused; TrackerProbe was not touched"; exit 1 }
-    $dest = Join-Path $AddOnsPath "TrackerProbe"
-    Write-Host "Deploying TrackerProbe -> $dest" -ForegroundColor Cyan
-    New-Item -ItemType Directory -Force -Path $dest | Out-Null
-    # The TOC and Lua only: not forever-probe.pin (CI's).
-    Get-ChildItem -LiteralPath (Join-Path $RepoRoot "Tools\TrackerProbe") -File |
-        Where-Object { $_.Extension -in ".toc", ".lua" } | ForEach-Object {
-            Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $dest $_.Name) -Force
-            Write-Host "  $($_.Name)"
-        }
+    # A checkout from before ForeverProbe#47 has no -Module: PowerShell would put
+    # the argument in $args, deploy only the host and exit 0 (GlassPanel's guard).
+    if (-not (Get-Command -Name $hostDeploy).Parameters.ContainsKey("Module")) {
+        Write-Error "ForeverProbe at $ForeverProbe has no deploy.ps1 -Module (ForeverProbe#47): update that checkout"
+        exit 1
+    }
+    & pwsh -NoProfile -File $hostDeploy -AddOnsPath $AddOnsPath -Module (Join-Path $RepoRoot "Tools\TrackerProbe")
+    if ($LASTEXITCODE -ne 0) { Write-Error "probe deploy refused; TrackerProbe was not touched"; exit 1 }
 }
 
 if (-not $ProbeOnly) { Deploy-Addon }

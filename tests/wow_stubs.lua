@@ -22,20 +22,9 @@ local Methods = WoW.Methods
 
 -- A texture's source: Compat's Blank keeps it to give back on Unblank.
 function Methods.GetAtlas(t) return t._atlas end
-function Methods.GetTexture(t) return t._file end
--- Compat's Tint keeps the colour and desaturation it replaces (the core's
--- SetVertexColor and SetDesaturated write these fields).
-function Methods.GetVertexColor(t)
-    local c = t._vertex or { 1, 1, 1, 1 }
-    return c[1], c[2], c[3], c[4] or 1
-end
+-- Compat's Tint keeps the desaturation it replaces (the core's SetDesaturated
+-- writes this field).
 function Methods.IsDesaturated(t) return t._desaturated == true end
--- TrackerProbe's frames line reads these.
-function Methods.GetNumPoints(w) return #w._points end
-function Methods.SetScale(w, s) w._scale = s end
-function Methods.GetScale(w) return w._scale or 1 end
--- WowTestKit #78: the core has no GetSize; TrackerProbe's frames line reads it.
-function Methods.GetSize(w) return w._width, w._height end
 
 --------------------------------------------------------------------------------
 -- Blizzard's objective tracker (Mainline, as Forever runs it: wow-ui-source

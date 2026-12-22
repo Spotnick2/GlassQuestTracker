@@ -102,6 +102,8 @@ pwsh tests\run.ps1 -KitDev                                           # the same 
 pwsh Tools\deploy.ps1 -Probe                                         # copy the addon (+ ForeverProbe and TrackerProbe) into AddOns
 ```
 
+- The deploy ships LibGlass at its `.pkgmeta` pin (the shared `Use-LibAt.ps1`), never `..\LibGlass`
+  silently. `$env:LIBGLASS` wins when set; `-SiblingLibs` deploys the sibling checkout as it is.
 - Default AddOns path: `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns`.
 - In game: `/console scriptErrors 1`, `/reload`, **then** `/console taintLog 1` (a `/reload` puts it
   back to 0 on 70374). `/reload` also loads a new addon folder (ForeverProbe guide, section 7).
