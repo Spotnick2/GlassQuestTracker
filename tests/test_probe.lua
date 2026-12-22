@@ -47,8 +47,9 @@ local function chatHas(text)
     return false
 end
 -- Screenshots go through the host's OnUpdate queue; Screenshot() isn't
--- stubbed, so each is recorded as failed and the procedure moves on.
-local function settle() for _ = 1, 12 do WoW.tick(0.05) end end
+-- stubbed, so each is recorded as failed and the procedure moves on. The
+-- queue shoots just after time() moves on by a second: 1.5 s is always enough.
+local function settle() for _ = 1, 15 do WoW.tick(0.1) end end
 
 check(type(DB) == "table" and DB.log ~= nil, "the saved table is made at the probe's ADDON_LOADED")
 check(logHas("Glass Quest Tracker loaded"), "the session line says the addon is loaded")

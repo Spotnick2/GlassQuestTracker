@@ -11,10 +11,6 @@ local GQT = GlassQuestTracker
 local API = {}
 GQT.API = API
 
--- The build the notes in docs/ were measured on. Bump only after re-measuring
--- in game; tests/test_toc.lua pins the same literal.
-GQT.MEASURED_ON_BUILD = "1.60.1.70374"
-
 function API.Print(msg)
     print("|cff7fd4ffGlassQuestTracker|r " .. msg)
 end

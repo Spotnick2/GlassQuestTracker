@@ -78,8 +78,8 @@ Compat.lua  Glass.lua  Theme.lua  Tracker.lua  Blizzard.lua  Panel.lua  Skin.lua
 Options.lua  GlassQuestTracker.lua
 ```
 - **Compat.lua:** copy of `..\GlassMiniMap\Compat.lua` (`API.Fail`/`Try`, `RegisterEvents`,
-  `Fade`/`Unfade`, `IsSecret`/`Plain`, `CVarBool`, `ClassColor`, Settings registration,
-  `MEASURED_ON_BUILD`). Adds `API.Blank`/`Unblank` (keeps `GetAtlas`/`GetTexture`) and
+  `Fade`/`Unfade`, `IsSecret`/`Plain`, `CVarBool`, `ClassColor`, Settings registration).
+  Adds `API.Blank`/`Unblank` (keeps `GetAtlas`/`GetTexture`) and
   `API.Shade`/`Unshade` (keeps the old shadow).
 - **Glass.lua:** `LibStub("LibGlass-1.0"):New({ preset = "clean" })`.
 - **Theme.lua:** `..\GlassMiniMap\Theme.lua` almost verbatim (clear/smoked/class, `Register`,

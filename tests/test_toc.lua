@@ -1,4 +1,4 @@
--- The manifest, the pinned build, and the library's media.
+-- The manifest, a quiet login, and the library's media.
 dofile("tests/wow_stubs.lua")
 dofile("tests/harness.lua")
 
@@ -20,7 +20,6 @@ for _, f in ipairs(tocFiles()) do
     check(not token, f .. " holds no packager token (found " .. tostring(token) .. ")")
 end
 local GQT = loadAddon()
-eq(GQT.MEASURED_ON_BUILD, "1.60.1.70374", "MEASURED_ON_BUILD")
 
 -- Every texture the library names ships with it. No Media of our own.
 local root = libGlassRoot()
@@ -35,13 +34,17 @@ eq(GQT.Glass.MEDIA, "Interface\\AddOns\\GlassQuestTracker\\Libs\\LibGlass-1.0\\M
 check(GQT.Glass ~= LibStub("LibGlass-1.0"), "Glass is our own instance, not the library")
 eq(GQT.Glass.STYLE.thinRim, true, "the clean preset (thin rims)")
 
--- The dev-build notice: a deployed dev copy on another build says so once at login.
-WoW.build, WoW.version = "70400", "dev"
-loadAddon()
-check(table.concat(WoW.chat, "\n"):find("differs from the one this addon was measured on", 1, true), "dev copy warns")
-WoW.build, WoW.version = "70400", "v0.1.0"
-loadAddon()
-check(not table.concat(WoW.chat, "\n"):find("differs", 1, true), "a release keeps quiet")
-WoW.build = "70374"
+-- No addon announces the build it was checked on: the whole login (every
+-- event the bootstrap handles, from a cleared chat) prints nothing on another
+-- build, in a development copy (the deploy's version, and the packager's token
+-- left unreplaced) as in a release.
+WoW.build = "79999"
+for _, version in ipairs({ "dev", "@project" .. "-version@", "v0.1.0" }) do
+    WoW.version = version
+    local copy = loadAddon()
+    eq(copy.IsDev(), version ~= "v0.1.0", version .. ": a development copy or not")
+    eq(table.concat(WoW.chat, "\n"), "", version .. ": the login prints nothing")
+end
+WoW.build, WoW.version = "70374", "v0.1.0"
 
 done("test_toc")

@@ -60,7 +60,7 @@ local function helpLines()
         "/gqt theme clear|smoked|class|stock - the glass, or Blizzard's own tracker",
         "/gqt opacity light|medium|solid - the backing under the glass",
         "/gqt failures - what failed to build or register",
-        "/gqt version - client build vs the measured one",
+        "/gqt version - the addon's version and the client build",
     }
 end
 GQT.HelpLines = helpLines
@@ -85,8 +85,7 @@ local function slash(msg)
     elseif cmd == "failures" then
         failures()
     elseif cmd == "version" then
-        say("version " .. GQT.VersionText() .. ", client " .. API.ClientBuild()
-            .. ", measured on " .. GQT.MEASURED_ON_BUILD)
+        say("version " .. GQT.VersionText() .. ", client " .. API.ClientBuild())
     else
         for _, line in ipairs(helpLines()) do say(line) end
     end
@@ -110,11 +109,6 @@ boot:SetScript("OnEvent", function(_, event, arg1)
             GQT.Skin.Start()
             GQT.Theme.Retry()
         end)
-        -- arg1 = isInitialLogin. The build warning asks the developer to re-measure.
-        if arg1 and GQT.IsDev() and API.ClientBuild() ~= GQT.MEASURED_ON_BUILD then
-            say("client build " .. API.ClientBuild() .. " differs from the one this addon was measured on ("
-                .. GQT.MEASURED_ON_BUILD .. "). Things may misbehave until it is re-checked.")
-        end
     end
 end)
 API.RegisterEvents(boot, { "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD" }, "boot")
